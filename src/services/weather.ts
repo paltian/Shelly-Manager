@@ -1,6 +1,7 @@
 import { fetch } from '@tauri-apps/plugin-http';
 import type {
   GeocodeResult,
+  WeatherDay,
   WeatherLocation,
   WeatherSample,
   WeatherSnapshot,
@@ -82,6 +83,7 @@ export async function fetchWeather(
     longitude: String(location.longitude),
     current: CURRENT_FIELDS,
     minutely_15: SERIES_FIELDS,
+    daily: 'sunrise,sunset',
     past_days: '1',
     forecast_days: '2',
     timezone: 'UTC',
@@ -98,6 +100,7 @@ export async function fetchWeather(
   const body = (await response.json()) as {
     current?: Record<string, unknown>;
     minutely_15?: { time?: string[] } & Record<string, Array<number | null>>;
+    daily?: { time?: string[]; sunrise?: string[]; sunset?: string[] };
   };
 
   const currentRaw = body.current;
@@ -126,6 +129,20 @@ export async function fetchWeather(
     });
   }
 
+  // Sun times come from the daily block: deriving them from radiation would be
+  // wrong on overcast days, where irradiance stays at zero well before sunset.
+  const days: WeatherDay[] = [];
+  const dayDates = body.daily?.time ?? [];
+  for (let i = 0; i < dayDates.length; i += 1) {
+    const date = parseUtcTime(`${dayDates[i]}T00:00`);
+    if (date === null) continue;
+    days.push({
+      date,
+      sunrise: parseUtcTime(body.daily?.sunrise?.[i]),
+      sunset: parseUtcTime(body.daily?.sunset?.[i]),
+    });
+  }
+
   return {
     current: {
       ts: currentTs,
@@ -138,6 +155,7 @@ export async function fetchWeather(
       radiation: toNumber(currentRaw.shortwave_radiation) ?? 0,
       weatherCode: toNumber(currentRaw.weather_code) ?? 0,
     },
+    days,
     samples,
     fetchedAt: Date.now(),
   };

@@ -42,8 +42,17 @@ export interface WeatherSample {
   weatherCode: number | null;
 }
 
+export interface WeatherDay {
+  /** Midnight UTC of that day. */
+  date: number;
+  sunrise: number | null;
+  sunset: number | null;
+}
+
 export interface WeatherSnapshot {
   current: WeatherCurrent;
+  /** Daily sun times, yesterday to tomorrow. */
+  days: WeatherDay[];
   /** 15 minute model steps covering yesterday 00:00 to tomorrow 23:45 UTC. */
   samples: WeatherSample[];
   fetchedAt: number;

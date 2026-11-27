@@ -52,5 +52,11 @@
     "wind": "Wind",
     "gust": "Böen",
     "precipitation": "Niederschlag"
+  },
+  "card": {
+    "sunrise": "Sonnenaufgang",
+    "sunset": "Sonnenuntergang",
+    "radiationPeak": "Strahlungspeak",
+    "maxGust": "Böen max."
   }
 }

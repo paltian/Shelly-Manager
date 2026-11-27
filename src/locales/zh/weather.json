@@ -52,5 +52,11 @@
     "wind": "风速",
     "gust": "阵风",
     "precipitation": "降水量"
+  },
+  "card": {
+    "sunrise": "日出",
+    "sunset": "日落",
+    "radiationPeak": "辐射峰值",
+    "maxGust": "最大阵风"
   }
 }

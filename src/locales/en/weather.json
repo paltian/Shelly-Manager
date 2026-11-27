@@ -52,5 +52,11 @@
     "wind": "Wind",
     "gust": "Gusts",
     "precipitation": "Precipitation"
+  },
+  "card": {
+    "sunrise": "Sunrise",
+    "sunset": "Sunset",
+    "radiationPeak": "Peak radiation",
+    "maxGust": "Max gusts"
   }
 }

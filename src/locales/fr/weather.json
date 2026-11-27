@@ -52,5 +52,11 @@
     "wind": "Vent",
     "gust": "Rafales",
     "precipitation": "Précipitations"
+  },
+  "card": {
+    "sunrise": "Lever du soleil",
+    "sunset": "Coucher du soleil",
+    "radiationPeak": "Pic de rayonnement",
+    "maxGust": "Rafales max."
   }
 }

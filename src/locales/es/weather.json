@@ -52,5 +52,11 @@
     "wind": "Viento",
     "gust": "Rachas",
     "precipitation": "Precipitación"
+  },
+  "card": {
+    "sunrise": "Amanecer",
+    "sunset": "Atardecer",
+    "radiationPeak": "Pico de radiación",
+    "maxGust": "Rachas máx."
   }
 }

@@ -52,5 +52,11 @@
     "wind": "風速",
     "gust": "突風",
     "precipitation": "降水量"
+  },
+  "card": {
+    "sunrise": "日の出",
+    "sunset": "日の入り",
+    "radiationPeak": "日射量ピーク",
+    "maxGust": "最大突風"
   }
 }

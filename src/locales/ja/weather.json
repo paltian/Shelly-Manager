@@ -31,7 +31,11 @@
     "now": "現在",
     "hint": "昨日・今日・明日 · 15 分ごとのモデル値（Open-Meteo 経由の DWD ICON）",
     "wind": "風速（3日間）",
-    "precipitation": "降水量（3日間）"
+    "precipitation": "降水量（3日間）",
+    "range": {
+      "day1": "24 時間",
+      "all": "3 日間"
+    }
   },
   "settings": {
     "label": "天気の地点",

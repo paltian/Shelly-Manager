@@ -1,5 +1,5 @@
 import { AreaChart } from '@mantine/charts';
-import { Group, Stack, Text } from '@mantine/core';
+import { Group, SegmentedControl, Stack, Text } from '@mantine/core';
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { AreaProps, MouseHandlerDataParam } from 'recharts';
 
@@ -49,6 +49,13 @@ interface Props<Point> {
   /** Vertical markers, e.g. "now" on a past/forecast series. */
   markers?: Array<{ at: number | string; label?: string }>;
   /**
+   * Time range buttons above the chart, e.g. "1 h" / "6 h" / "Alles".
+   * `windowMs: null` selects the whole series. A range that was dragged open by
+   * hand highlights none of them; the exact window stays visible next to the
+   * title.
+   */
+  rangePresets?: Array<{ label: string; windowMs: number | null }>;
+  /**
    * Per-series recharts `Area` props, either static or derived from the series.
    * Used to drop the fill of a dashed companion curve (`fillOpacity: 0`).
    */
@@ -85,6 +92,7 @@ export function ZoomableAreaChart<Point extends Record<string, unknown>>({
   yAxisWidth,
   markers,
   areaProps,
+  rangePresets,
 }: Props<Point>) {
   const selectionGradientId = useId();
   const boxRef = useRef<HTMLDivElement>(null);
@@ -99,6 +107,8 @@ export function ZoomableAreaChart<Point extends Record<string, unknown>>({
   } | null>(null);
   const [zoom, setZoom] = useState<ZoomWindow | null>(null);
   const [panning, setPanning] = useState(false);
+  /** Index of the preset that produced the current window, null for drag-zoom. */
+  const [activePreset, setActivePreset] = useState<number | null>(null);
   // Recharts warns whenever it renders into a zero-sized box, and the first
   // commit always is one: the container has not been measured yet. Rendering
   // only after the observer reported a size keeps that warning out of the log
@@ -150,6 +160,11 @@ export function ZoomableAreaChart<Point extends Record<string, unknown>>({
     panRef.current = null;
     dragRef.current = null;
     if (selectionRef.current) selectionRef.current.style.display = 'none';
+
+    // Only a gesture that started on the chart replaces a preset. A click on the
+    // preset button itself must not clear the highlight it just produced.
+    if (!pan && !drag) return;
+    setActivePreset(null);
 
     if (pan) {
       if (boxRef.current) boxRef.current.style.cursor = 'grab';
@@ -239,6 +254,41 @@ export function ZoomableAreaChart<Point extends Record<string, unknown>>({
     );
   }, []);
 
+  /** Window ending at the newest point, covering `windowMs` (null = everything). */
+  const applyPreset = useCallback(
+    (index: number) => {
+      const preset = rangePresets?.[index];
+      if (!preset) return;
+
+      if (preset.windowMs === null || timestamps.length < 2) {
+        setZoom(null);
+        setActivePreset(null);
+        return;
+      }
+
+      const cutoff = timestamps[timestamps.length - 1] - preset.windowMs;
+      const firstVisible = timestamps.findIndex((ts) => ts >= cutoff);
+      const startIndex = firstVisible < 0 ? 0 : firstVisible;
+      const count = timestamps.length - startIndex;
+      if (count < 2) {
+        setZoom(null);
+        setActivePreset(null);
+        return;
+      }
+
+      setZoom({ from: timestamps[startIndex], count });
+      setActivePreset(index);
+    },
+    [rangePresets, timestamps],
+  );
+
+  // A preset means "the last hour", so it has to follow new readings instead of
+  // freezing the window at the moment the button was pressed.
+  useEffect(() => {
+    if (activePreset === null) return;
+    applyPreset(activePreset);
+  }, [activePreset, applyPreset]);
+
   const handleMouseDown = useCallback(
     (_state: MouseHandlerDataParam, event: React.MouseEvent<SVGGraphicsElement>) => {
       if (!boxRef.current) return;
@@ -303,6 +353,17 @@ export function ZoomableAreaChart<Point extends Record<string, unknown>>({
     );
   }
 
+  // The full view *is* the "all" preset, so highlight it instead of showing no
+  // selection at all. A hand-dragged window matches no preset and stays bare.
+  const fullRangeIndex = rangePresets?.findIndex((preset) => preset.windowMs === null) ?? -1;
+  const presetValue = zoomed
+    ? activePreset === null
+      ? ''
+      : String(activePreset)
+    : fullRangeIndex >= 0
+      ? String(fullRangeIndex)
+      : '';
+
   const rangeLabel =
     zoomed && visible.length > 0
       ? `${formatTick(timestamps[start], windowMs)} – ${formatTick(
@@ -332,6 +393,18 @@ export function ZoomableAreaChart<Point extends Record<string, unknown>>({
             </Text>
           )}
         </Group>
+      )}
+      {rangePresets && rangePresets.length > 0 && (
+        <SegmentedControl
+          size="xs"
+          value={presetValue}
+          onChange={(value) => applyPreset(Number(value))}
+          data={rangePresets.map((preset, index) => ({
+            label: preset.label,
+            value: String(index),
+          }))}
+          aria-label={typeof title === 'string' ? title : undefined}
+        />
       )}
       <div ref={boxRef} style={{ cursor: zoomed ? 'grab' : 'crosshair', height }}>
         {measured.ready && !measured.empty ? (

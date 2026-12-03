@@ -107,6 +107,11 @@ function WeatherPage() {
     null,
   );
   const markers = nearestSample === null ? [] : [{ at: nearestSample, label: t('chart.now') }];
+  // Weather is inherently a multi-day view; the useful cut is the last day.
+  const rangePresets = [
+    { label: t('chart.range.day1'), windowMs: 24 * 60 * 60 * 1000 },
+    { label: t('chart.range.all'), windowMs: null },
+  ];
 
   return (
     <ScrollArea h="100%">
@@ -213,6 +218,7 @@ function WeatherPage() {
               title={t('chart.temperature')}
               formatValue={(value) => formatTemperature(value, locale, temperatureUnit)}
               markers={markers}
+              rangePresets={rangePresets}
             />
           </Stack>
 
@@ -223,6 +229,7 @@ function WeatherPage() {
               title={t('chart.radiation')}
               formatValue={(value) => `${Math.round(value)} W/m²`}
               markers={markers}
+              rangePresets={rangePresets}
               yAxisWidth={70}
             />
           </Stack>
@@ -238,6 +245,7 @@ function WeatherPage() {
               formatValue={(value) => `${Math.round(value)} km/h`}
               withLegend
               markers={markers}
+              rangePresets={rangePresets}
               yAxisWidth={64}
             />
           </Stack>
@@ -256,6 +264,7 @@ function WeatherPage() {
                 }).format(value)} mm`
               }
               markers={markers}
+              rangePresets={rangePresets}
               yAxisWidth={64}
             />
           </Stack>

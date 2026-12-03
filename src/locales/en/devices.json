@@ -125,7 +125,12 @@
     "deviceTemp": "Device Temperature",
     "phaseA": "Phase A",
     "phaseB": "Phase B",
-    "total": "Total"
+    "total": "Total",
+    "range": {
+      "hour1": "1 h",
+      "hour6": "6 h",
+      "all": "All"
+    }
   },
   "sensors": {
     "temperature": "Temperature",
@@ -235,7 +240,7 @@
     "reboot": "Reboot Device",
     "factoryReset": "Factory Reset",
     "factoryResetConfirm": "This will erase all settings on the device. Continue?",
-    "rebooting": "Rebooting\u2026",
+    "rebooting": "Rebooting…",
     "rebootSuccess": "Device is restarting."
   },
   "cover": {
@@ -315,7 +320,7 @@
       "connectedTo": "Connected to {{ssid}}",
       "notConnected": "Not connected",
       "scan": "Scan Networks",
-      "scanning": "Scanning\u2026",
+      "scanning": "Scanning…",
       "connect": "Connect",
       "password": "WiFi Password",
       "staticIp": "Static IP Configuration",

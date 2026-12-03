@@ -31,7 +31,11 @@
     "now": "Ahora",
     "hint": "Ayer, hoy y mañana · valores de modelo cada 15 minutos (DWD ICON vía Open-Meteo)",
     "wind": "Viento (3 días)",
-    "precipitation": "Precipitación (3 días)"
+    "precipitation": "Precipitación (3 días)",
+    "range": {
+      "day1": "24 h",
+      "all": "3 días"
+    }
   },
   "settings": {
     "label": "Ubicación del tiempo",

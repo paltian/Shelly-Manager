@@ -31,7 +31,11 @@
     "now": "Jetzt",
     "hint": "Gestern, heute und morgen · 15-Minuten-Modellwerte (DWD ICON über Open-Meteo)",
     "wind": "Wind (3 Tage)",
-    "precipitation": "Niederschlag (3 Tage)"
+    "precipitation": "Niederschlag (3 Tage)",
+    "range": {
+      "day1": "24 Std.",
+      "all": "3 Tage"
+    }
   },
   "settings": {
     "label": "Wetter-Standort",

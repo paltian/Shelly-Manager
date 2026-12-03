@@ -31,7 +31,11 @@
     "now": "现在",
     "hint": "昨天、今天和明天 · 每 15 分钟的模型值（经 Open-Meteo 的 DWD ICON）",
     "wind": "风速（3 天）",
-    "precipitation": "降水量（3 天）"
+    "precipitation": "降水量（3 天）",
+    "range": {
+      "day1": "24 小时",
+      "all": "3 天"
+    }
   },
   "settings": {
     "label": "天气地点",

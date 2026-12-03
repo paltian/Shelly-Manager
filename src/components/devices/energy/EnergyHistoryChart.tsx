@@ -83,6 +83,11 @@ export function EnergyHistoryChart({ deviceId, componentType, componentId }: Pro
       valueFormatter={valueFormatter}
       formatTick={formatTick}
       formatTooltipLabel={formatTooltipLabel}
+      rangePresets={[
+        { label: t('power.range.hour1'), windowMs: 3_600_000 },
+        { label: t('power.range.hour6'), windowMs: 6 * 3_600_000 },
+        { label: t('power.range.all'), windowMs: null },
+      ]}
     />
   );
 }

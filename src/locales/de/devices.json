@@ -125,7 +125,12 @@
     "deviceTemp": "Gerätetemperatur",
     "phaseA": "Phase A",
     "phaseB": "Phase B",
-    "total": "Gesamt"
+    "total": "Gesamt",
+    "range": {
+      "hour1": "1 Std.",
+      "hour6": "6 Std.",
+      "all": "Alles"
+    }
   },
   "sensors": {
     "temperature": "Temperatur",

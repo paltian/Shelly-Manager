@@ -125,7 +125,12 @@
     "deviceTemp": "デバイス温度",
     "phaseA": "相A",
     "phaseB": "相B",
-    "total": "合計"
+    "total": "合計",
+    "range": {
+      "hour1": "1 時間",
+      "hour6": "6 時間",
+      "all": "全体"
+    }
   },
   "sensors": {
     "temperature": "温度",

@@ -21,6 +21,8 @@ interface Props<Row extends { ts: number }> {
   markers?: Array<{ at: number; label?: string }>;
   /** Widen when tick labels carry a unit such as "W/m²". */
   yAxisWidth?: number;
+  /** Time range buttons, e.g. "24 h" / "3 days". */
+  rangePresets?: Array<{ label: string; windowMs: number | null }>;
 }
 
 function formatTime(format: Intl.DateTimeFormat, value: unknown): string {
@@ -43,6 +45,7 @@ export function WeatherChart<Row extends { ts: number }>({
   withLegend = false,
   markers,
   yAxisWidth,
+  rangePresets,
 }: Props<Row>) {
   const formats = useMemo(
     () => ({
@@ -99,6 +102,7 @@ export function WeatherChart<Row extends { ts: number }>({
       formatTooltipLabel={formatTooltipLabel}
       markers={markers}
       yAxisWidth={yAxisWidth}
+      rangePresets={rangePresets}
       emptyLabel="—"
     />
   );

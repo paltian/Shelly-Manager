@@ -50,6 +50,7 @@ import type {
 } from '../types/shelly';
 import { computeDigestAuth, parseWwwAuthenticate } from '../utils/auth';
 import { buildRpcFrame, parseRpcResponse } from '../utils/rpc';
+import { withTimeout } from '../utils/withTimeout';
 
 export class ShellyError extends Error {
   constructor(
@@ -122,10 +123,9 @@ export class ShellyClient {
 
   async getDeviceInfo(): Promise<ShellyGetDeviceInfoResult> {
     if (this.device.provider === 'apsystems-ez1') {
-      const response = await fetch(`${this.baseUrl}/getDeviceInfo`, {
-        method: 'GET',
-        signal: AbortSignal.timeout(5000),
-      });
+      const response = await withTimeout(5000, (timeoutSignal) =>
+        fetch(`${this.baseUrl}/getDeviceInfo`, { method: 'GET', signal: timeoutSignal }),
+      );
       if (!response.ok) {
         throw new ShellyError(`HTTP error: ${response.status} ${response.statusText}`);
       }
@@ -670,10 +670,9 @@ export async function verifyShellyHost(
   auth: boolean;
 } | null> {
   try {
-    const response = await fetch(`http://${ip}:${port}/shelly`, {
-      method: 'GET',
-      signal: AbortSignal.timeout(5000),
-    });
+    const response = await withTimeout(5000, (timeoutSignal) =>
+      fetch(`http://${ip}:${port}/shelly`, { method: 'GET', signal: timeoutSignal }),
+    );
     if (!response.ok) return null;
     const data = await response.json();
     if (!data.mac || data.gen < 2) return null;

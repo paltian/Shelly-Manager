@@ -9,6 +9,7 @@ import type {
   ScanProgress,
 } from '../types/discovery';
 import { deriveDeviceType, extractComponents } from '../utils/deviceTypeMap';
+import { withTimeout } from '../utils/withTimeout';
 import { ShellyClient } from './shellyClient';
 
 interface ShellyInfo {
@@ -32,10 +33,9 @@ const EZ1_DEFAULT_PORT = 8050;
  */
 export async function verifyShellyHost(ip: string, port = 80): Promise<ShellyInfo | null> {
   try {
-    const response = await fetch(`http://${ip}:${port}/shelly`, {
-      method: 'GET',
-      signal: AbortSignal.timeout(5000),
-    });
+    const response = await withTimeout(5000, (timeoutSignal) =>
+      fetch(`http://${ip}:${port}/shelly`, { method: 'GET', signal: timeoutSignal }),
+    );
     if (!response.ok) return null;
     const data = (await response.json()) as ShellyInfo;
     if (!data.mac || data.gen < 2) return null;
@@ -53,10 +53,9 @@ export async function verifyEz1Host(
   port = EZ1_DEFAULT_PORT,
 ): Promise<Ez1DeviceInfo | null> {
   try {
-    const response = await fetch(`http://${ip}:${port}/getDeviceInfo`, {
-      method: 'GET',
-      signal: AbortSignal.timeout(5000),
-    });
+    const response = await withTimeout(5000, (timeoutSignal) =>
+      fetch(`http://${ip}:${port}/getDeviceInfo`, { method: 'GET', signal: timeoutSignal }),
+    );
     if (!response.ok) return null;
     const body = (await response.json()) as { data?: Ez1DeviceInfo };
     if (!body?.data?.deviceId) return null;

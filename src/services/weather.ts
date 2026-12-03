@@ -6,6 +6,7 @@ import type {
   WeatherSample,
   WeatherSnapshot,
 } from '../types/weather';
+import { withTimeout } from '../utils/withTimeout';
 
 const GEOCODING_URL = 'https://geocoding-api.open-meteo.com/v1/search';
 const FORECAST_URL = 'https://api.open-meteo.com/v1/forecast';
@@ -58,10 +59,12 @@ export async function searchLocations(
     language: language.slice(0, 2),
     format: 'json',
   });
-  const response = await fetch(`${GEOCODING_URL}?${params.toString()}`, {
-    method: 'GET',
-    signal: signal ?? AbortSignal.timeout(8000),
-  });
+  const response = await withTimeout(
+    8000,
+    (timeoutSignal) =>
+      fetch(`${GEOCODING_URL}?${params.toString()}`, { method: 'GET', signal: timeoutSignal }),
+    { signal },
+  );
   if (!response.ok) {
     throw new Error(`Geocoding failed: ${response.status}`);
   }
@@ -89,10 +92,12 @@ export async function fetchWeather(
     timezone: 'UTC',
   });
 
-  const response = await fetch(`${FORECAST_URL}?${params.toString()}`, {
-    method: 'GET',
-    signal: signal ?? AbortSignal.timeout(10000),
-  });
+  const response = await withTimeout(
+    10_000,
+    (timeoutSignal) =>
+      fetch(`${FORECAST_URL}?${params.toString()}`, { method: 'GET', signal: timeoutSignal }),
+    { signal },
+  );
   if (!response.ok) {
     throw new Error(`Weather request failed: ${response.status}`);
   }

@@ -12,6 +12,18 @@ export interface ZoomWindow {
 
 type Domain = [number | 'auto', number | 'auto'];
 
+/**
+ * Chrome fires a synthetic mousemove ~150 ms after a touch tap. Treating it as
+ * real movement would cancel every tap-triggered action (and re-open a tooltip
+ * the tap just closed).
+ */
+function isSyntheticFromTouch(event: React.MouseEvent): boolean {
+  const caps = (
+    event.nativeEvent as MouseEvent & { sourceCapabilities?: { firesTouchEvents?: boolean } }
+  ).sourceCapabilities;
+  return caps?.firesTouchEvents === true;
+}
+
 /** Per-series overrides handed to the underlying recharts `Area`. */
 type AreaStyleProps = Partial<Omit<AreaProps<Record<string, unknown>, string>, 'ref'>>;
 
@@ -109,6 +121,42 @@ export function ZoomableAreaChart<Point extends Record<string, unknown>>({
   const [panning, setPanning] = useState(false);
   /** Index of the preset that produced the current window, null for drag-zoom. */
   const [activePreset, setActivePreset] = useState<number | null>(null);
+  // Recharts keeps its tooltip on screen after a touch tap — there is no
+  // pointerleave on a phone. A tap schedules a hide so the curve becomes visible
+  // again by itself; any movement brings the tooltip straight back.
+  const [tooltipHidden, setTooltipHidden] = useState(false);
+  const tooltipTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Chrome emits a synthetic mousemove right after a touch tap. Without a
+  // distance threshold that re-opens the tooltip and the tap-to-hide never wins.
+  const lastMoveRef = useRef<{ x: number; y: number } | null>(null);
+  /** Timestamp of the last tap, used to swallow the follow-up mouse event. */
+  const lastTapRef = useRef(0);
+
+  const clearTooltipTimer = useCallback(() => {
+    if (tooltipTimerRef.current) {
+      clearTimeout(tooltipTimerRef.current);
+      tooltipTimerRef.current = null;
+    }
+  }, []);
+
+  const scheduleTooltipHide = useCallback(() => {
+    clearTooltipTimer();
+    tooltipTimerRef.current = setTimeout(() => setTooltipHidden(true), 3000);
+  }, [clearTooltipTimer]);
+
+  /** A tap shows the value at that point and schedules its own removal. */
+  const handleTap = useCallback(() => {
+    lastTapRef.current = Date.now();
+    setTooltipHidden(false);
+    scheduleTooltipHide();
+  }, [scheduleTooltipHide]);
+
+  const showTooltip = useCallback(() => {
+    clearTooltipTimer();
+    setTooltipHidden(false);
+  }, [clearTooltipTimer]);
+
+  useEffect(() => clearTooltipTimer, [clearTooltipTimer]);
   // Recharts warns whenever it renders into a zero-sized box, and the first
   // commit always is one: the container has not been measured yet. Rendering
   // only after the observer reported a size keeps that warning out of the log
@@ -169,9 +217,10 @@ export function ZoomableAreaChart<Point extends Record<string, unknown>>({
     if (pan) {
       if (boxRef.current) boxRef.current.style.cursor = 'grab';
       setPanning(false);
-      // a press without moving resets the zoom — the raw pointer travel counts,
-      // not the clamped shift, which is 0 while the window sits at an edge
-      if (Math.abs(pan.rawDx) < 3) setZoom(null);
+      // A tap keeps the current window: on a phone it is the only way to poke at
+      // a value, and resetting the zoom under the finger made that unusable.
+      // Back to the full range goes through the "all" range button.
+      if (Math.abs(pan.rawDx) < 3) handleTap();
       return;
     }
 
@@ -181,10 +230,13 @@ export function ZoomableAreaChart<Point extends Record<string, unknown>>({
     const count = to - from + 1;
     const first = visible[from];
     // a click without dragging zooms back out to the full window
-    setZoom(
-      count < 3 || count >= data.length || !first ? null : { from: Number(first[dataKey]), count },
-    );
-  }, [data, dataKey, visible]);
+    if (count < 3 || count >= data.length || !first) {
+      setZoom(null);
+      handleTap();
+      return;
+    }
+    setZoom({ from: Number(first[dataKey]), count });
+  }, [data, dataKey, handleTap, visible]);
 
   useEffect(() => {
     const onMouseUp = () => finishDrag();
@@ -259,6 +311,8 @@ export function ZoomableAreaChart<Point extends Record<string, unknown>>({
     (index: number) => {
       const preset = rangePresets?.[index];
       if (!preset) return;
+      clearTooltipTimer();
+      setTooltipHidden(true);
 
       if (preset.windowMs === null || timestamps.length < 2) {
         setZoom(null);
@@ -279,7 +333,7 @@ export function ZoomableAreaChart<Point extends Record<string, unknown>>({
       setZoom({ from: timestamps[startIndex], count });
       setActivePreset(index);
     },
-    [rangePresets, timestamps],
+    [clearTooltipTimer, rangePresets, timestamps],
   );
 
   // A preset means "the last hour", so it has to follow new readings instead of
@@ -319,6 +373,14 @@ export function ZoomableAreaChart<Point extends Record<string, unknown>>({
   const handleMouseMove = useCallback(
     (_state: MouseHandlerDataParam, event: React.MouseEvent<SVGGraphicsElement>) => {
       if (!boxRef.current) return;
+      const last = lastMoveRef.current;
+      lastMoveRef.current = { x: event.clientX, y: event.clientY };
+      const moved =
+        last === null ||
+        Math.abs(event.clientX - last.x) > 2 ||
+        Math.abs(event.clientY - last.y) > 2;
+      const recentlyTapped = Date.now() - lastTapRef.current < 400;
+      if (moved && !recentlyTapped && !isSyntheticFromTouch(event)) showTooltip();
       const pan = panRef.current;
 
       if (pan) {
@@ -340,7 +402,7 @@ export function ZoomableAreaChart<Point extends Record<string, unknown>>({
       drag.to = point.index;
       drawSelection(point.x);
     },
-    [applyZoom, data.length, drawSelection, pointFromEvent, timestamps],
+    [applyZoom, data.length, drawSelection, pointFromEvent, showTooltip, timestamps],
   );
 
   if (data.length === 0) {
@@ -406,7 +468,11 @@ export function ZoomableAreaChart<Point extends Record<string, unknown>>({
           aria-label={typeof title === 'string' ? title : undefined}
         />
       )}
-      <div ref={boxRef} style={{ cursor: zoomed ? 'grab' : 'crosshair', height }}>
+      <div
+        ref={boxRef}
+        className={tooltipHidden ? 'chart-tooltip-hidden' : undefined}
+        style={{ cursor: zoomed ? 'grab' : 'crosshair', height }}
+      >
         {measured.ready && !measured.empty ? (
           <AreaChart
             h={height}

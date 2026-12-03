@@ -8,3 +8,23 @@
 .bottom-nav {
   padding-bottom: var(--safe-area-bottom);
 }
+
+/*
+ * Android webviews focus the recharts tooltip layer on a tap and paint a bright
+ * focus ring around the plot area that outlives the tooltip itself.
+ */
+.recharts-wrapper :focus,
+.recharts-wrapper :focus-visible,
+.recharts-surface :focus,
+.recharts-surface :focus-visible {
+  outline: none;
+}
+
+/*
+ * Unmounting the tooltip leaves recharts' crosshair behind, so a tap hides both
+ * the box and the cursor while the chart keeps its hover state.
+ */
+.chart-tooltip-hidden .recharts-tooltip-wrapper,
+.chart-tooltip-hidden .recharts-tooltip-cursor {
+  display: none;
+}

@@ -99,6 +99,11 @@ export function ZoomableAreaChart<Point extends Record<string, unknown>>({
   } | null>(null);
   const [zoom, setZoom] = useState<ZoomWindow | null>(null);
   const [panning, setPanning] = useState(false);
+  // Recharts warns whenever it renders into a zero-sized box, and the first
+  // commit always is one: the container has not been measured yet. Rendering
+  // only after the observer reported a size keeps that warning out of the log
+  // instead of tolerating it as noise.
+  const [measured, setMeasured] = useState({ ready: false, empty: false });
 
   const timestamps = useMemo(() => data.map((point) => Number(point[dataKey])), [data, dataKey]);
 
@@ -174,6 +179,25 @@ export function ZoomableAreaChart<Point extends Record<string, unknown>>({
 
   // Plot geometry: the curve's bounding box spans exactly the first to the last
   // reading, which is all that is needed and does not depend on recharts.
+  useEffect(() => {
+    const element = boxRef.current;
+    if (!element) return;
+    // Environments without ResizeObserver (jsdom, old webviews) cannot measure,
+    // so they render unconditionally instead of staying blank forever.
+    if (typeof ResizeObserver === 'undefined') {
+      setMeasured({ ready: true, empty: false });
+      return;
+    }
+
+    const observer = new ResizeObserver(([entry]) => {
+      const rect = entry?.contentRect;
+      if (!rect) return;
+      setMeasured({ ready: true, empty: rect.width === 0 || rect.height === 0 });
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
   const plotBox = useCallback(() => {
     const svg = boxRef.current?.querySelector('svg.recharts-surface');
     if (!svg) return null;
@@ -309,59 +333,63 @@ export function ZoomableAreaChart<Point extends Record<string, unknown>>({
           )}
         </Group>
       )}
-      <div ref={boxRef} style={{ cursor: zoomed ? 'grab' : 'crosshair' }}>
-        <AreaChart
-          h={height}
-          w="100%"
-          data={visible as Array<Record<string, unknown>>}
-          dataKey={dataKey}
-          series={series}
-          areaProps={areaProps as never}
-          curveType="monotone"
-          withLegend={withLegend}
-          withDots={false}
-          withTooltip={!panning}
-          tooltipAnimationDuration={tooltipAnimationDuration}
-          gridAxis="y"
-          tickLine="y"
-          xAxisProps={{ tickFormatter: tickFormatter }}
-          {...(formatTooltipLabel ? { tooltipProps: { labelFormatter: formatTooltipLabel } } : {})}
-          yAxisProps={{
-            domain: zoomed ? zoomedYDomain : yDomain,
-            ...(yAxisWidth != null ? { width: yAxisWidth } : {}),
-          }}
-          areaChartProps={{ onMouseDown: handleMouseDown, onMouseMove: handleMouseMove }}
-          valueFormatter={(value) => valueFormatter(Number(value))}
-          {...(markers && markers.length > 0
-            ? {
-                referenceLines: markers.map((marker) => ({
-                  x: marker.at,
-                  label: marker.label,
-                  labelPosition: 'insideTopRight' as const,
-                  color: 'gray.6' as const,
-                  strokeDasharray: '4 4',
-                })),
-              }
-            : {})}
-        >
-          <g
-            ref={selectionRef}
-            style={{ display: 'none', pointerEvents: 'none' }}
-            stroke="var(--mantine-color-dimmed)"
-            strokeWidth={1}
-            strokeDasharray="5 5"
+      <div ref={boxRef} style={{ cursor: zoomed ? 'grab' : 'crosshair', height }}>
+        {measured.ready && !measured.empty ? (
+          <AreaChart
+            h={height}
+            w="100%"
+            data={visible as Array<Record<string, unknown>>}
+            dataKey={dataKey}
+            series={series}
+            areaProps={areaProps as never}
+            curveType="monotone"
+            withLegend={withLegend}
+            withDots={false}
+            withTooltip={!panning}
+            tooltipAnimationDuration={tooltipAnimationDuration}
+            gridAxis="y"
+            tickLine="y"
+            xAxisProps={{ tickFormatter: tickFormatter }}
+            {...(formatTooltipLabel
+              ? { tooltipProps: { labelFormatter: formatTooltipLabel } }
+              : {})}
+            yAxisProps={{
+              domain: zoomed ? zoomedYDomain : yDomain,
+              ...(yAxisWidth != null ? { width: yAxisWidth } : {}),
+            }}
+            areaChartProps={{ onMouseDown: handleMouseDown, onMouseMove: handleMouseMove }}
+            valueFormatter={(value) => valueFormatter(Number(value))}
+            {...(markers && markers.length > 0
+              ? {
+                  referenceLines: markers.map((marker) => ({
+                    x: marker.at,
+                    label: marker.label,
+                    labelPosition: 'insideTopRight' as const,
+                    color: 'gray.6' as const,
+                    strokeDasharray: '4 4',
+                  })),
+                }
+              : {})}
           >
-            <defs>
-              <linearGradient id={selectionGradientId} x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="var(--mantine-color-dimmed)" stopOpacity={0.2} />
-                <stop offset="100%" stopColor="var(--mantine-color-dimmed)" stopOpacity={0.01} />
-              </linearGradient>
-            </defs>
-            <rect fill={`url(#${selectionGradientId})`} stroke="none" />
-            <line />
-            <line />
-          </g>
-        </AreaChart>
+            <g
+              ref={selectionRef}
+              style={{ display: 'none', pointerEvents: 'none' }}
+              stroke="var(--mantine-color-dimmed)"
+              strokeWidth={1}
+              strokeDasharray="5 5"
+            >
+              <defs>
+                <linearGradient id={selectionGradientId} x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="var(--mantine-color-dimmed)" stopOpacity={0.2} />
+                  <stop offset="100%" stopColor="var(--mantine-color-dimmed)" stopOpacity={0.01} />
+                </linearGradient>
+              </defs>
+              <rect fill={`url(#${selectionGradientId})`} stroke="none" />
+              <line />
+              <line />
+            </g>
+          </AreaChart>
+        ) : null}
       </div>
     </Stack>
   );

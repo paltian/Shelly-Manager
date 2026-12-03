@@ -12,7 +12,7 @@ import {
   Text,
   Title,
 } from '@mantine/core';
-import { IconAlertCircle } from '@tabler/icons-react';
+import { IconAlertCircle, IconAlertTriangle } from '@tabler/icons-react';
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -23,6 +23,7 @@ import { useDiscovery } from '../hooks/useDiscovery';
 import { useDeviceStore } from '../store/deviceStore';
 import type { StoredDevice } from '../types/device';
 import type { DiscoveryMethod } from '../types/discovery';
+import { isValidCidr } from '../utils/cidr';
 
 export const Route = createFileRoute('/discover')({
   component: DiscoverPage,
@@ -38,7 +39,8 @@ function DiscoverPage() {
   const [cidr, setCidr] = useState('');
   const [manualDevices, setManualDevices] = useState<StoredDevice[]>([]);
 
-  const { status, found, progress, scanProgress, error, start, cancel, reset } = useDiscovery();
+  const { status, found, progress, scanProgress, error, errors, start, cancel, reset } =
+    useDiscovery();
   const addDevice = useDeviceStore((s) => s.addDevice);
   const existingDevices = useDeviceStore((s) => s.devices);
 
@@ -49,8 +51,17 @@ function DiscoverPage() {
     });
   }
 
+  const scanSelected = methods.includes('scan');
+  const scanCidrInvalid = scanSelected && !isValidCidr(cidr);
+  // A scan without a usable range is skipped instead of silently doing nothing,
+  // so the run guard and the field error describe the same situation.
+  const canStart =
+    methods.includes('mdns') || (scanSelected && !scanCidrInvalid) || manualDevices.length > 0;
+
   async function handleStartDiscovery() {
-    const autoMethods = methods.filter((m): m is 'mdns' | 'scan' => m !== 'manual');
+    const autoMethods = methods.filter(
+      (m): m is 'mdns' | 'scan' => m !== 'manual' && !(m === 'scan' && scanCidrInvalid),
+    );
     if (autoMethods.length > 0) {
       setStep(1);
       await start(autoMethods, { cidr: cidr || undefined });
@@ -74,9 +85,24 @@ function DiscoverPage() {
     }
   }
 
-  const allFound = [...found, ...manualDevices]
-    .filter((d, i, arr) => arr.findIndex((x) => x.id === d.id) === i)
-    .filter((d) => !(d.id in existingDevices));
+  const discovered = [...found, ...manualDevices].filter(
+    (d, i, arr) => arr.findIndex((x) => x.id === d.id) === i,
+  );
+  const allFound = discovered.filter((d) => !(d.id in existingDevices));
+  const alreadyAddedCount = discovered.length - allFound.length;
+
+  const methodErrors =
+    errors.length > 0 ? (
+      <Alert color="orange" icon={<IconAlertTriangle size={16} />} title={t('errors.partial')}>
+        <Stack gap={2}>
+          {errors.map((message) => (
+            <Text key={message} size="xs">
+              {message}
+            </Text>
+          ))}
+        </Stack>
+      </Alert>
+    ) : null;
 
   const stepTitles = [t('steps.chooseMethod'), t('steps.searching'), t('steps.review')];
 
@@ -91,13 +117,7 @@ function DiscoverPage() {
         onManualDevice={handleManualDevice}
       />
       <Group justify="flex-end" mt="sm">
-        <Button
-          color="blue"
-          onClick={handleStartDiscovery}
-          disabled={
-            methods.filter((m) => m !== 'manual').length === 0 && manualDevices.length === 0
-          }
-        >
+        <Button color="blue" onClick={handleStartDiscovery} disabled={!canStart}>
           {methods.some((m) => m !== 'manual')
             ? t('steps.searching').replace('…', '')
             : t('steps.review')}
@@ -113,6 +133,7 @@ function DiscoverPage() {
           {error}
         </Alert>
       )}
+      {methodErrors}
       <DiscoveryProgress
         status={status}
         progress={progress}
@@ -135,7 +156,12 @@ function DiscoverPage() {
 
   const stepReview = (
     <Stack gap="md" mt="md">
-      <FoundDevicesList devices={allFound} onAdd={handleAdd} />
+      {methodErrors}
+      <FoundDevicesList
+        devices={allFound}
+        alreadyAddedCount={alreadyAddedCount}
+        onAdd={handleAdd}
+      />
       <Group>
         <Button variant="default" onClick={handleBack}>
           {tc('actions.cancel')}

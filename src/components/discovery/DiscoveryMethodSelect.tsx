@@ -3,6 +3,7 @@ import { IconAlertCircle, IconAlertTriangle } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import type { StoredDevice } from '../../types/device';
 import type { DiscoveryMethod } from '../../types/discovery';
+import { parseCidrPrefix } from '../../utils/cidr';
 import { ManualAddForm } from './ManualAddForm';
 import { SubnetAutoDetect } from './SubnetAutoDetect';
 
@@ -12,14 +13,6 @@ interface DiscoveryMethodSelectProps {
   cidr: string;
   onCidrChange: (cidr: string) => void;
   onManualDevice: (device: StoredDevice) => void;
-}
-
-/** Parse the prefix length from a CIDR string, or return null if invalid. */
-function parsePrefixLen(cidr: string): number | null {
-  const parts = cidr.split('/');
-  if (parts.length !== 2) return null;
-  const prefix = parseInt(parts[1], 10);
-  return Number.isNaN(prefix) || prefix < 0 || prefix > 32 ? null : prefix;
 }
 
 export function DiscoveryMethodSelect({
@@ -42,7 +35,11 @@ export function DiscoveryMethodSelect({
   const showScan = methods.includes('scan');
   const showManual = methods.includes('manual');
 
-  const prefixLen = cidr ? parsePrefixLen(cidr) : null;
+  // Empty and malformed values are different problems for the user, so they get
+  // different messages instead of a silently skipped scan.
+  const cidrEmpty = cidr.trim().length === 0;
+  const prefixLen = cidrEmpty ? null : parseCidrPrefix(cidr);
+  const cidrInvalid = !cidrEmpty && prefixLen === null;
   // prefix < 16 → > 65 534 hosts → hard cap (matches Rust)
   const cidrTooLarge = prefixLen !== null && prefixLen < 16;
   // prefix < 19 → > 8192 hosts → warn (slow scan)
@@ -66,7 +63,15 @@ export function DiscoveryMethodSelect({
               label={t('form.cidr')}
               value={cidr}
               onChange={(e) => onCidrChange(e.currentTarget.value)}
-              error={cidrTooLarge ? t('form.cidrTooLarge') : undefined}
+              error={
+                cidrEmpty
+                  ? t('form.cidrRequired')
+                  : cidrInvalid
+                    ? t('form.cidrInvalid')
+                    : cidrTooLarge
+                      ? t('form.cidrTooLarge')
+                      : undefined
+              }
             />
             {cidrLarge && (
               <Alert color="orange" icon={<IconAlertTriangle size={16} />} ml="xl">

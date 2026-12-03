@@ -26,6 +26,8 @@ import type { DeviceType, StoredDevice } from '../../types/device';
 interface FoundDevicesListProps {
   devices: StoredDevice[];
   onAdd: (selected: StoredDevice[]) => void;
+  /** Devices that were found but are hidden because they are already stored. */
+  alreadyAddedCount?: number;
 }
 
 const TYPE_ICON: Record<DeviceType, React.ComponentType<{ size?: number }>> = {
@@ -42,7 +44,7 @@ const TYPE_ICON: Record<DeviceType, React.ComponentType<{ size?: number }>> = {
   unknown: IconDevices,
 };
 
-export function FoundDevicesList({ devices, onAdd }: FoundDevicesListProps) {
+export function FoundDevicesList({ devices, onAdd, alreadyAddedCount = 0 }: FoundDevicesListProps) {
   const { t } = useTranslation('discovery');
   const [selected, setSelected] = useState<Set<string>>(() => new Set(devices.map((d) => d.id)));
 
@@ -62,16 +64,25 @@ export function FoundDevicesList({ devices, onAdd }: FoundDevicesListProps) {
     onAdd(devices.filter((d) => selected.has(d.id)));
   }
 
+  // "everything is already stored" is a different situation than "nothing there",
+  // and telling the user to try another method would be misleading.
   if (devices.length === 0) {
     return (
       <Text size="sm" c="dimmed">
-        {t('noDevicesFound')}
+        {alreadyAddedCount > 0
+          ? t('review.allAlreadyAdded', { count: alreadyAddedCount })
+          : t('noDevicesFound')}
       </Text>
     );
   }
 
   return (
     <Stack gap="sm">
+      {alreadyAddedCount > 0 && (
+        <Text size="xs" c="dimmed">
+          {t('review.alreadyAdded', { count: alreadyAddedCount })}
+        </Text>
+      )}
       {devices.map((device) => {
         const Icon = TYPE_ICON[device.type];
         return (

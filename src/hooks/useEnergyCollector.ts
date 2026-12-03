@@ -23,7 +23,13 @@ export function useEnergyCollector() {
   addReadingRef.current = addReading;
 
   useEffect(() => {
-    // Subscribe to wsStatusStore changes
+    // Only the device whose status object was replaced gets a reading. Both store
+    // actions build a new object for the changed device and keep every other
+    // entry by reference, so identity is enough to tell them apart. Without this
+    // check a single chatty device writes a point for every other device on each
+    // of its pushes, duplicating unchanged values into their history.
+    let previousStatuses = useWsStatusStore.getState().statuses;
+
     const unsubscribe = useWsStatusStore.subscribe(
       (state) => state.statuses,
       (statuses) => {
@@ -34,6 +40,7 @@ export function useEnergyCollector() {
         for (const deviceId of Object.keys(currentDevices)) {
           const deviceStatus = statuses[deviceId];
           if (!deviceStatus) continue;
+          if (deviceStatus === previousStatuses[deviceId]) continue;
 
           const device = currentDevices[deviceId];
           if (!device) continue;
@@ -48,6 +55,8 @@ export function useEnergyCollector() {
             }
           }
         }
+
+        previousStatuses = statuses;
       },
     );
 

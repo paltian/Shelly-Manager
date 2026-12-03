@@ -12,6 +12,9 @@ export interface ZoomWindow {
 
 type Domain = [number | 'auto', number | 'auto'];
 
+/** How long a tapped value stays on screen before the curve is readable again. */
+export const TOOLTIP_HIDE_DELAY_MS = 2000;
+
 /**
  * Chrome fires a synthetic mousemove ~150 ms after a touch tap. Treating it as
  * real movement would cancel every tap-triggered action (and re-open a tooltip
@@ -141,7 +144,7 @@ export function ZoomableAreaChart<Point extends Record<string, unknown>>({
 
   const scheduleTooltipHide = useCallback(() => {
     clearTooltipTimer();
-    tooltipTimerRef.current = setTimeout(() => setTooltipHidden(true), 3000);
+    tooltipTimerRef.current = setTimeout(() => setTooltipHidden(true), TOOLTIP_HIDE_DELAY_MS);
   }, [clearTooltipTimer]);
 
   /** A tap shows the value at that point and schedules its own removal. */

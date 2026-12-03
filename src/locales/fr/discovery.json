@@ -24,11 +24,20 @@
     "noInterfaces": "Aucune interface réseau active trouvée.",
     "assumedPrefixWarning": "Masque de sous-réseau non détecté. /24 est supposé.",
     "add": "Ajouter l'appareil",
-    "verify": "Vérification…"
+    "verify": "Vérification…",
+    "cidrRequired": "Indiquez la plage réseau à analyser, p. ex. 192.168.1.0/24.",
+    "cidrInvalid": "Plage IPv4 invalide. Attendu : quelque chose comme 192.168.1.0/24."
   },
   "scanningProgress": "Scanned {{scanned}} / {{total}} IPs",
   "found_one": "{{count}} appareil trouvé",
   "found_other": "{{count}} appareils trouvés",
   "noDevicesFound": "Aucun appareil trouvé. Essayez une autre méthode.",
-  "addSelected": "Ajouter la sélection"
+  "addSelected": "Ajouter la sélection",
+  "review": {
+    "allAlreadyAdded": "Les {{count}} appareils trouvés sont déjà ajoutés.",
+    "alreadyAdded": "{{count}} appareils déjà ajoutés sont masqués."
+  },
+  "errors": {
+    "partial": "Certaines méthodes de recherche ont échoué :"
+  }
 }

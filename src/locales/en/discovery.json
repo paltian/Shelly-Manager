@@ -7,7 +7,7 @@
   },
   "steps": {
     "chooseMethod": "Choose Method",
-    "searching": "Searching\u2026",
+    "searching": "Searching…",
     "review": "Review & Add"
   },
   "form": {
@@ -24,11 +24,20 @@
     "noInterfaces": "No active network interfaces found.",
     "assumedPrefixWarning": "Could not detect subnet mask. Assuming /24.",
     "add": "Add Device",
-    "verify": "Verifying\u2026"
+    "verify": "Verifying…",
+    "cidrRequired": "Enter the network range to scan, e.g. 192.168.1.0/24.",
+    "cidrInvalid": "Not a valid IPv4 range. Expected something like 192.168.1.0/24."
   },
   "scanningProgress": "Scanned {{scanned}} / {{total}} IPs",
   "found_one": "Found {{count}} device",
   "found_other": "Found {{count}} devices",
   "noDevicesFound": "No devices found. Try a different method.",
-  "addSelected": "Add Selected"
+  "addSelected": "Add Selected",
+  "review": {
+    "allAlreadyAdded": "All {{count}} devices found are already added.",
+    "alreadyAdded": "{{count}} devices already added are hidden."
+  },
+  "errors": {
+    "partial": "Some search methods failed:"
+  }
 }

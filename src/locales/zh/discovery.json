@@ -24,11 +24,20 @@
     "noInterfaces": "未找到活动的网络接口。",
     "assumedPrefixWarning": "无法检测到子网掩码，假设为 /24。",
     "add": "添加设备",
-    "verify": "验证中…"
+    "verify": "验证中…",
+    "cidrRequired": "请输入要扫描的网络范围，例如 192.168.1.0/24。",
+    "cidrInvalid": "IPv4 范围无效。应类似于 192.168.1.0/24。"
   },
   "scanningProgress": "Scanned {{scanned}} / {{total}} IPs",
   "found_one": "找到 {{count}} 个设备",
   "found_other": "找到 {{count}} 个设备",
   "noDevicesFound": "未找到设备，请尝试其他方式。",
-  "addSelected": "添加已选"
+  "addSelected": "添加已选",
+  "review": {
+    "allAlreadyAdded": "找到的 {{count}} 台设备均已添加。",
+    "alreadyAdded": "已隐藏 {{count}} 台已添加的设备。"
+  },
+  "errors": {
+    "partial": "部分搜索方法失败："
+  }
 }

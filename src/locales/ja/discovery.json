@@ -24,11 +24,20 @@
     "noInterfaces": "アクティブなネットワークインターフェースが見つかりません。",
     "assumedPrefixWarning": "サブネットマスクを検出できませんでした。/24 を想定します。",
     "add": "デバイスを追加",
-    "verify": "確認中…"
+    "verify": "確認中…",
+    "cidrRequired": "スキャンするネットワーク範囲を入力してください（例: 192.168.1.0/24）。",
+    "cidrInvalid": "有効な IPv4 範囲ではありません。192.168.1.0/24 のような形式が必要です。"
   },
   "scanningProgress": "Scanned {{scanned}} / {{total}} IPs",
   "found_one": "{{count}} 台のデバイスが見つかりました",
   "found_other": "{{count}} 台のデバイスが見つかりました",
   "noDevicesFound": "デバイスが見つかりません。別の方法をお試しください。",
-  "addSelected": "選択したものを追加"
+  "addSelected": "選択したものを追加",
+  "review": {
+    "allAlreadyAdded": "見つかった {{count}} 台のデバイスはすべて追加済みです。",
+    "alreadyAdded": "追加済みのデバイス {{count}} 台を非表示にしています。"
+  },
+  "errors": {
+    "partial": "一部の検索方法が失敗しました:"
+  }
 }

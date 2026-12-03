@@ -114,15 +114,26 @@ function genNumberToString(gen: number): StoredDevice['generation'] {
  * @param options - Per-method options (CIDR for scan, timeout, port)
  * @param onProgress - Called as each raw candidate host is found
  */
+export interface DiscoveryRun {
+  devices: StoredDevice[];
+  /** One message per method that failed; empty when everything worked. */
+  errors: string[];
+}
+
+function describeError(err: unknown): string {
+  return err instanceof Error ? err.message : String(err);
+}
+
 export async function runDiscovery(
   methods: DiscoveryMethod[],
   options: DiscoveryOptions,
   onProgress: (host: DiscoveredHost) => void,
-): Promise<StoredDevice[]> {
+): Promise<DiscoveryRun> {
   const { cidr, timeoutSecs = 5, port = 80 } = options;
 
   // --- Step 1: Run selected methods concurrently ---
   const allHosts: DiscoveredHost[] = [];
+  const errors: string[] = [];
 
   const promises: Promise<void>[] = [];
 
@@ -135,7 +146,9 @@ export async function runDiscovery(
             allHosts.push(h);
           }
         })
-        .catch(console.error),
+        .catch((err) => {
+          errors.push(`mDNS: ${describeError(err)}`);
+        }),
     );
   }
 
@@ -157,7 +170,9 @@ export async function runDiscovery(
             allHosts.push(h);
           }
         })
-        .catch(console.error),
+        .catch((err) => {
+          errors.push(`Scan ${port}: ${describeError(err)}`);
+        }),
     );
     if (port !== EZ1_DEFAULT_PORT) {
       promises.push(
@@ -173,7 +188,9 @@ export async function runDiscovery(
               allHosts.push(h);
             }
           })
-          .catch(console.error),
+          .catch((err) => {
+            errors.push(`Scan ${EZ1_DEFAULT_PORT}: ${describeError(err)}`);
+          }),
       );
     }
   }
@@ -246,7 +263,7 @@ export async function runDiscovery(
     }),
   );
 
-  return devices;
+  return { devices, errors };
 }
 
 /**

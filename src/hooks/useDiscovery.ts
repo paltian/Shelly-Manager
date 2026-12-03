@@ -16,6 +16,8 @@ export function useDiscovery() {
   const [progress, setProgress] = useState<DiscoveredHost[]>([]);
   const [scanProgress, setScanProgress] = useState<ScanProgress | null>(null);
   const [error, setError] = useState<string | null>(null);
+  /** Method-level failures that did not abort the whole run. */
+  const [errors, setErrors] = useState<string[]>([]);
 
   const start = useCallback(async (methods: DiscoveryMethod[], opts: DiscoveryOptions) => {
     setStatus('running');
@@ -23,9 +25,10 @@ export function useDiscovery() {
     setProgress([]);
     setScanProgress(null);
     setError(null);
+    setErrors([]);
 
     try {
-      const devices = await runDiscovery(
+      const run = await runDiscovery(
         methods,
         {
           ...opts,
@@ -35,7 +38,8 @@ export function useDiscovery() {
           setProgress((prev) => [...prev, host]);
         },
       );
-      setFound(devices);
+      setFound(run.devices);
+      setErrors(run.errors);
       setStatus('done');
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
@@ -54,7 +58,8 @@ export function useDiscovery() {
     setProgress([]);
     setScanProgress(null);
     setError(null);
+    setErrors([]);
   }, []);
 
-  return { status, found, progress, scanProgress, error, start, cancel, reset };
+  return { status, found, progress, scanProgress, error, errors, start, cancel, reset };
 }

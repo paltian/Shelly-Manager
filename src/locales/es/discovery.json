@@ -24,11 +24,20 @@
     "noInterfaces": "No se encontraron interfaces de red activas.",
     "assumedPrefixWarning": "No se pudo detectar la máscara de subred. Se asume /24.",
     "add": "Añadir dispositivo",
-    "verify": "Verificando…"
+    "verify": "Verificando…",
+    "cidrRequired": "Indica el rango de red a escanear, p. ej. 192.168.1.0/24.",
+    "cidrInvalid": "No es un rango IPv4 válido. Se espera algo como 192.168.1.0/24."
   },
   "scanningProgress": "Scanned {{scanned}} / {{total}} IPs",
   "found_one": "Se encontró {{count}} dispositivo",
   "found_other": "Se encontraron {{count}} dispositivos",
   "noDevicesFound": "No se encontraron dispositivos. Prueba otro método.",
-  "addSelected": "Añadir seleccionados"
+  "addSelected": "Añadir seleccionados",
+  "review": {
+    "allAlreadyAdded": "Los {{count}} dispositivos encontrados ya están añadidos.",
+    "alreadyAdded": "{{count}} dispositivos ya añadidos están ocultos."
+  },
+  "errors": {
+    "partial": "Algunos métodos de búsqueda fallaron:"
+  }
 }

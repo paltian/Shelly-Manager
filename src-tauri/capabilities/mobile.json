@@ -7,7 +7,12 @@
     "core:app:default",
     {
       "identifier": "http:default",
-      "allow": [{ "url": "http://*/*" }, { "url": "http://*:*/*" }]
+      "allow": [
+        { "url": "http://*/*" },
+        { "url": "http://*:*/*" },
+        { "url": "https://api.open-meteo.com/*" },
+        { "url": "https://geocoding-api.open-meteo.com/*" }
+      ]
     },
     "websocket:default",
     "store:default"
